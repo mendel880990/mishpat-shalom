@@ -104,10 +104,12 @@ const pl = $('.player'); if (pl) $('button', pl).onclick = () => { pl.innerHTML 
 const sh = $('[data-share]'); if (sh) sh.onclick = async () => { const d = { title: $('h1').textContent, url: location.href }; try { if (navigator.share) await navigator.share(d); else { await navigator.clipboard.writeText(d.url); sh.textContent = 'הקישור הועתק'; } } catch {} };
 
 /* forms: sent to the rabbi's mail, never kept here */
-$$('form[data-form]').forEach((f) => (f.onsubmit = async (e) => { e.preventDefault(); const say = $('.say', f), wrong = [...f.elements].filter((x) => x.name && x.name !== 'website' && (!x.checkValidity() || !x.value.trim())); [...f.elements].forEach((x) => x.removeAttribute('aria-invalid'));
+const follow = (f) => { const s = $('[data-switch]', f); if (!s) return; $$('[data-when]', f).forEach((el) => { const opt = el.tagName === 'OPTION', on = el.dataset.when === s.value || (opt && !s.value); el.hidden = !on; if (opt) { el.disabled = !on; if (!on && el.selected) el.parentNode.value = ''; } else $('input,select,textarea', el).disabled = !on; }); };
+$$('form[data-form]').forEach((f) => { follow(f); $('[data-switch]', f)?.addEventListener('change', () => follow(f)); });
+$$('form[data-form]').forEach((f) => (f.onsubmit = async (e) => { e.preventDefault(); const say = $('.say', f), wrong = [...f.elements].filter((x) => x.name && x.name !== 'website' && !x.disabled && (!x.checkValidity() || !x.value.trim())); [...f.elements].forEach((x) => x.removeAttribute('aria-invalid'));
   if (wrong.length) { wrong.forEach((x) => x.setAttribute('aria-invalid', 'true')); wrong[0].focus(); say.textContent = 'חסר משהו: ' + wrong.map((x) => f.querySelector(`label[for="${x.id}"]`).firstChild.textContent.trim()).join(', '); return; }
   if (!f.dataset.to) { say.textContent = 'זו גרסת תצוגה. הטופס עוד לא מחובר למייל של הרב, ולכן לא נשלח דבר.'; return; }
-  say.textContent = 'שולח...'; try { const r = await fetch(f.dataset.to, { method: 'POST', body: JSON.stringify({ form: f.dataset.form, ...Object.fromEntries(new FormData(f)) }) }); if (!r.ok || !(await r.json()).ok) throw 0; f.reset(); say.textContent = 'נשלח לרב. תודה!'; } catch { say.textContent = 'השליחה לא הצליחה. נסו שוב בעוד רגע.'; } }));
+  say.textContent = 'שולח...'; try { const r = await fetch(f.dataset.to, { method: 'POST', body: JSON.stringify({ form: f.dataset.form, ...Object.fromEntries(new FormData(f)) }) }); if (!r.ok || !(await r.json()).ok) throw 0; f.reset(); follow(f); say.textContent = 'נשלח לרב. תודה!'; } catch { say.textContent = 'השליחה לא הצליחה. נסו שוב בעוד רגע.'; } }));
 
 /* Hebrew dates, calendar and times of the day */
 const HP = new Intl.DateTimeFormat('en-u-ca-hebrew', { day: 'numeric', month: 'long', year: 'numeric' }), HM = new Intl.DateTimeFormat('he-u-ca-hebrew', { month: 'long' });
