@@ -96,7 +96,7 @@ if (lib) (async () => {
 /* questions */
 const qa = $('[data-qa]');
 if (qa) { const items = $$('[data-t]', qa).map((el) => [el, $('b,summary', el).textContent + ' ' + ($$('p', el).map((p) => p.textContent).join(' '))]), chips = $$('.chips button', qa), input = $('input', qa); let sub = '';
-  const run = () => { let n = 0; for (const [el, t] of items) { const ok = (!sub || el.dataset.t === sub) && (!input.value.trim() || match(t, input.value)); el.hidden = !ok; if (ok) n++; } $('.count', qa).textContent = n ? `${he(n)} שאלות` : 'לא נמצאה שאלה כזו. אפשר לשאול את הרב.'; };
+  const run = () => { let n = 0; for (const [el, t] of items) { const ok = (!sub || el.dataset.t === sub) && (!input.value.trim() || match(t, input.value)); el.hidden = !ok; if (ok) n++; } $('.count', qa).textContent = n ? `${he(n)} שאלות` : 'לא נמצאה שאלה כזו. אפשר לשלוח שאלה.'; };
   input.oninput = run; $('.find', qa).onsubmit = (e) => e.preventDefault(); chips.forEach((b) => (b.onclick = () => { sub = b.dataset.sub; press(chips, b); run(); })); run(); }
 
 /* lesson player: YouTube loads only after a press */
@@ -108,8 +108,8 @@ const follow = (f) => { const s = $('[data-switch]', f); if (!s) return; $$('[da
 $$('form[data-form]').forEach((f) => { follow(f); $('[data-switch]', f)?.addEventListener('change', () => follow(f)); });
 $$('form[data-form]').forEach((f) => (f.onsubmit = async (e) => { e.preventDefault(); const say = $('.say', f), wrong = [...f.elements].filter((x) => x.name && x.name !== 'website' && !x.disabled && (!x.checkValidity() || !x.value.trim())); [...f.elements].forEach((x) => x.removeAttribute('aria-invalid'));
   if (wrong.length) { wrong.forEach((x) => x.setAttribute('aria-invalid', 'true')); wrong[0].focus(); say.textContent = 'חסר משהו: ' + wrong.map((x) => f.querySelector(`label[for="${x.id}"]`).firstChild.textContent.trim()).join(', '); return; }
-  if (!f.dataset.to) { say.textContent = 'זו גרסת תצוגה. הטופס עוד לא מחובר למייל של הרב, ולכן לא נשלח דבר.'; return; }
-  say.textContent = 'שולח...'; try { const r = await fetch(f.dataset.to, { method: 'POST', body: JSON.stringify({ form: f.dataset.form, ...Object.fromEntries(new FormData(f)) }) }); if (!r.ok || !(await r.json()).ok) throw 0; f.reset(); follow(f); say.textContent = 'נשלח לרב. תודה!'; } catch { say.textContent = 'השליחה לא הצליחה. נסו שוב בעוד רגע.'; } }));
+  if (!f.dataset.to) { say.textContent = 'זו גרסת תצוגה. הטופס עוד לא מחובר למייל, ולכן לא נשלח דבר.'; return; }
+  say.textContent = 'שולח...'; try { const r = await fetch(f.dataset.to, { method: 'POST', body: JSON.stringify({ form: f.dataset.form, ...Object.fromEntries(new FormData(f)) }) }); if (!r.ok || !(await r.json()).ok) throw 0; f.reset(); follow(f); say.textContent = 'הפנייה נשלחה. תודה!'; } catch { say.textContent = 'השליחה לא הצליחה. נסו שוב בעוד רגע.'; } }));
 
 /* Hebrew dates, calendar and times of the day */
 const HP = new Intl.DateTimeFormat('en-u-ca-hebrew', { day: 'numeric', month: 'long', year: 'numeric' }), HM = new Intl.DateTimeFormat('he-u-ca-hebrew', { month: 'long' });
