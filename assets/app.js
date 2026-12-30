@@ -45,16 +45,16 @@ $('#a11y').onclick = () => { paint(); box.showModal(); };
 box.onclick = (e) => { const b = e.target.closest('button'); if (e.target === box || (b && 'close' in b.dataset)) return box.close(); if (!b) return; const d = root.dataset;
   if (b.dataset.opt) d[b.dataset.opt] ? delete d[b.dataset.opt] : (d[b.dataset.opt] = 1); else if ('text' in b.dataset) b.dataset.text ? (d.text = b.dataset.text) : delete d.text; else for (const k of ['text', 'contrast', 'links', 'still']) delete d[k]; if (d.still) root.classList.remove('rv-on'); save(); };
 
-/* dark mode: the new colours open as a circle from the button */
+/* dark is the default, except on reading pages (data-read), which keep their own choice: the new colours open as a circle from the button */
 const theme = $('#theme'), dark = (on) => { on ? (root.dataset.dark = 1) : delete root.dataset.dark; theme.setAttribute('aria-pressed', on); $('meta[name="theme-color"]').content = on ? '#0c1a2e' : '#0b2d56'; };
 dark(!!root.dataset.dark);
-theme.onclick = async () => { const on = !root.dataset.dark; store.set('nach-dark', on ? '1' : '');
+theme.onclick = async () => { const on = !root.dataset.dark; store.set(root.dataset.read ? 'nach-dark-read' : 'nach-dark', on ? '1' : '0');
   if (!document.startViewTransition || root.dataset.still || matchMedia('(prefers-reduced-motion: reduce)').matches) return dark(on);
   const b = theme.getBoundingClientRect(), x = b.x + b.width / 2, y = b.y + b.height / 2, far = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
   try { await document.startViewTransition(() => dark(on)).ready; root.animate({ clipPath: [`circle(0 at ${x}px ${y}px)`, `circle(${far}px at ${x}px ${y}px)`] }, { duration: 650, easing: 'cubic-bezier(.4,0,.2,1)', pseudoElement: '::view-transition-new(root)' }); } catch {} };
 
 /* reveal on scroll, as on the earlier sites: blocks rise into view one after another, and again whenever they come back */
-if (root.classList.contains('rv-on')) { window.__rv = true; const RV = '.hero .say>*,.hero .framed,.title .wrap>*,.sh,.tiles>a,.latest,.grid>.card,.topics>div,.qs>li,.askbox,.today>*,.give .wrap>*,.lib>.find,.narrow>.find,.chips,.thirds>section,.halves>section,.about>*,.month,.zman,.written>details,.lesson>*,.narrow.prose>*,.cols>div';
+if (root.classList.contains('rv-on')) { window.__rv = true; const RV = '.hero .say>*,.hero .framed,.alon,.title .wrap>*,.sh,.tiles>a,.latest,.grid>.card,.topics>div,.qs>li,.askbox,.today>*,.give .wrap>*,.lib>.find,.narrow>.find,.chips,.thirds>section,.halves>section,.about>*,.month,.zman,.written>details,.lesson>*,.narrow.prose>*,.cols>div';
   const show = new IntersectionObserver((es) => { let i = 0; for (const { target: el, isIntersecting } of es) { if (!isIntersecting || el.classList.contains('shown')) continue; const wait = Math.min(i++ * 80, 480); clearTimeout(el._rv); el.classList.remove('rv-done'); el.style.transitionDelay = wait + 'ms'; el.classList.add('shown'); el._rv = setTimeout(() => { el.classList.add('rv-done'); el.style.transitionDelay = ''; }, wait + 900); } }, { rootMargin: '0px 0px -6% 0px', threshold: 0.05 });
   const hide = new IntersectionObserver((es) => { for (const { target: el, isIntersecting } of es) if (!isIntersecting && el.classList.contains('shown')) { clearTimeout(el._rv); el.classList.remove('rv-done', 'shown'); el.style.transitionDelay = ''; } });
   const watch = (r) => [...(r.matches(RV) ? [r] : []), ...$$(RV, r)].forEach((el) => { show.observe(el); hide.observe(el); });
